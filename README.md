@@ -30,7 +30,6 @@ OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
 
 ```mermaid
 stateDiagram-v2
-    direction LR
     [*] --> IDLE : new GumballMachine(n) [n > 0]
     [*] --> SOLD_OUT : new GumballMachine(n) [n == 0]
 
