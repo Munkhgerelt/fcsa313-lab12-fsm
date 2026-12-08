@@ -191,4 +191,16 @@ class GumballMachineTest {
         assertEquals(3, m.getGumballs());
         assertEquals(0, m.getDispensed());
     }
+
+    // --- Регресс: ExplorerTest-ийн хамгийн богино сөрөг жишээ ---
+
+    @Test
+    void regression_lastGumballSold_coinIsNotKept() {
+        GumballMachine m = new GumballMachine(1);
+        m.insertCoin();
+        m.turnCrank();
+
+        assertEquals(SOLD_OUT, m.getState());
+        assertFalse(m.hasCoin(), "I3: hasCoin must be false when state is SOLD_OUT");
+    }
 }
