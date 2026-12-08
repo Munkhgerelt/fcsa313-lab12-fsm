@@ -48,3 +48,39 @@ stateDiagram-v2
 Эхлэлийн 2 шилжилтээс гадна IDLE-ээс 4, READY-ээс 5, SOLD_OUT-оос 4, нийт 13 шилжилт байна. READY төлөвт `turnCrank` хоёр удаа орсон нь guard-аас хамаардаг: эргүүлэхийн өмнө 1-ээс олон бохь байвал IDLE, яг 1 байвал SOLD_OUT болно. `refill(n)` нь `n <= 0` үед аль ч төлөвт `false` буцааж юу ч өөрчлөхгүй. Үүнийг диаграмд гурван нэмэлт гогцоогоор зурахгүйгээр Хэсэг B-ийн хүснэгтэд нэг мөрөөр тэмдэглэсэн.
 
 Спецификаци `turnCrank`-ийн дараа зоос хаана очихыг шууд бичээгүй ч I3 (`hasCoin <=> state == READY`) инвариантаас READY-ээс гарах бүх шилжилт `hasCoin=false` болгох ёстой гэж үзээд activity хэсэгт тэмдэглэв.
+
+## Хэсэг B — Шилжилтийн 100% хамралттай тестүүд
+
+[GumballMachineTest.java](src/test/java/mn/edu/must/sqat/GumballMachineTest.java)-д шилжилт бүрд тусдаа нэг тест бичсэн. Тест бүр тухайн төлөвт хүрэх богино бэлтгэл хийгээд нэг event дуудаж, очих төлөв, буцаах утга, үлдэгдэл бохь ба `dispensed`-ийг шалгана. READY төлөвт хүргэхдээ `readyWith(n)` туслах метод `n` бохьтой машин үүсгээд зоос хийдэг.
+
+| № | Эх төлөв | Event | Guard | Очих төлөв | Тестийн нэр |
+|---|---|---|---|---|---|
+| 0a | `[*]` | `new GumballMachine(n)` | `n > 0` | IDLE | `new_withPositiveCount_startsIdle` |
+| 0b | `[*]` | `new GumballMachine(n)` | `n == 0` | SOLD_OUT | `new_withZeroCount_startsSoldOut` |
+| 1 | IDLE | `insertCoin` | — | READY | `idle_insertCoin_goesReady` |
+| 2 | IDLE | `ejectCoin` | — | IDLE | `idle_ejectCoin_isIgnored` |
+| 3 | IDLE | `turnCrank` | — | IDLE | `idle_turnCrank_isIgnored` |
+| 4 | IDLE | `refill(n)` | `n > 0` | IDLE | `idle_refill_staysIdleAndAddsGumballs` |
+| 5 | READY | `insertCoin` | — | READY | `ready_insertCoin_rejectsExtraCoin` |
+| 6 | READY | `ejectCoin` | — | IDLE | `ready_ejectCoin_returnsCoinAndGoesIdle` |
+| 7 | READY | `turnCrank` | `gumballs > 1` | IDLE | `ready_turnCrank_withMoreThanOne_dispensesAndGoesIdle` |
+| 8 | READY | `turnCrank` | `gumballs == 1` | SOLD_OUT | `ready_turnCrank_onLastGumball_dispensesAndGoesSoldOut` |
+| 9 | READY | `refill(n)` | `n > 0` | READY | `ready_refill_staysReadyAndAddsGumballs` |
+| 10 | SOLD_OUT | `insertCoin` | — | SOLD_OUT | `soldOut_insertCoin_rejectsCoin` |
+| 11 | SOLD_OUT | `ejectCoin` | — | SOLD_OUT | `soldOut_ejectCoin_isIgnored` |
+| 12 | SOLD_OUT | `turnCrank` | — | SOLD_OUT | `soldOut_turnCrank_isIgnored` |
+| 13 | SOLD_OUT | `refill(n)` | `n > 0` | IDLE | `soldOut_refill_goesIdle` |
+| — | дурын | `refill(n)` | `n <= 0` | өөрчлөгдөхгүй (`false`) | `refill_withNonPositiveAmount_isRejected` |
+
+13 шилжилт, эхлэлийн 2, нэмэлт `refill(n <= 0)` мөр бүгд өөрийн тесттэй тул нийт 16 тест болсон. `refill(n <= 0)`-ийг IDLE төлөв дээр 0 ба −1 утгаар шалгасан.
+
+[results/mvn-test-B.txt](results/mvn-test-B.txt):
+
+```text
+[INFO] Tests run: 16, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+```
+
+**Юуг баталж байна вэ?** 16 тест бүгд ногоон гарсан. Энэ нь диаграмын шилжилт бүрийг ядаж нэг удаа гүйцэтгэхэд машин зөв төлөв рүү орж, зөв утга буцааж, бохины тоо болон `dispensed`-ийг спецификацийн дагуу өөрчилж байгааг харуулна.
+
+**Юуг баталж чадахгүй вэ?** Тест бүр зөвхөн нэг шилжилтийг тодорхой нэг бэлтгэлээс эхлүүлж шалгадаг тул шилжилтүүд дараалан ажиллахад хуримтлагдах алдааг харахгүй. Мөн ассерт нь төлөв, буцаах утга, тоонуудыг л шалгадаг, `hasCoin` талбарыг шалгадаггүй. Тиймээс I1–I3 инвариант бүх төлөвт хадгалагдаж байгааг эдгээр тестээр баталж чадахгүй.
